@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Studiesucces Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --ou-red: #a6192e;
+    --ou-red-dark: #7d1323;
+    --ou-accent: #f5a623;
+    --red: #d9534f;
+    --amber: #f0ad4e;
+    --green: #5cb85c;
+    --text: #1f2d3d;
+    --muted: #6b7a8f;
+    --heat-1: #eef2f8;
+    --heat-2: #c3d3e8;
+    --heat-3: #8aa9d1;
+    --heat-4: #4a7bb5;
+    --heat-5: #a6192e;
+    --ai-blue: #2b6cb0;
+    --ai-light: #e6f0fa;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #f4f6f9;
+    color: var(--text);
+  }
+  header {
+    background: var(--ou-red);
+    color: #fff;
+    padding: 16px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  header h1 { margin: 0; font-size: 1.35rem; font-weight: 600; letter-spacing: 0.2px; }
+  header .sub { font-size: 0.8rem; opacity: 0.85; }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    padding: 0 28px;
+    background: #fff;
+    border-bottom: 1px solid #dde3ea;
+  }
+  .tab {
+    padding: 12px 20px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    border: none;
+    background: none;
+    border-bottom: 3px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .tab:hover { color: var(--ou-red); }
+  .tab.active { color: var(--ou-red); border-bottom-color: var(--ou-red); }
+
+  .filters {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 14px 28px;
+    background: #fff;
+    border-bottom: 1px solid #dde3ea;
+    align-items: center;
+  }
+  .filters label { font-size: 0.8rem; color: var(--muted); margin-right: 4px; }
+  .filters select, .filters input {
+    padding: 6px 10px;
+    border: 1px solid #c6cfda;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    background: #fff;
+  }
+  main { padding: 20px 28px 40px; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+  .kpi {
+    background: #fff;
+    border-radius: 10px;
+    padding: 16px 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    border-left: 4px solid var(--ou-red);
+  }
+  .kpi .label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); }
+  .kpi .value { font-size: 1.7rem; font-weight: 700; margin-top: 4px; }
+  .kpi .delta { font-size: 0.8rem; margin-top: 2px; }
+  .delta.up { color: var(--green); }
+  .delta.down { color: var(--red); }
+  .kpi.risk { border-left-color: var(--red); }
+  .kpi.model { border-left-color: #4a7bb5; }
+  .kpi.ai { border-left-color: var(--ai-blue); }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+    gap: 18px;
+    margin-bottom: 22px;
+  }
+  .card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .card h2 {
+    margin: 0 0 4px;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ou-red);
+  }
+  .card .hint { font-size: 0.75rem; color: var(--muted); margin-bottom: 12px; }
+  .chart-wrap { position: relative; height: 260px; }
+
+  .heatmap {
+    display: grid;
+    grid-template-columns: 44px repeat(16, 1fr);
+    gap: 2px;
+    font-size: 0.68rem;
+  }
+  .heatmap .col-label { text-align: center; color: var(--muted); font-weight: 600; padding-bottom: 2px; }
+  .heatmap .row-label {
+    color: var(--muted); font-weight: 600; display: flex;
+    align-items: center; padding-right: 4px; justify-content: flex-end;
+  }
+  .heatmap .cell {
+    aspect-ratio: 1 / 1; border-radius: 3px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 0.6rem; font-weight: 600;
+    cursor: default; transition: transform 0.08s ease;
+  }
+  .heatmap .cell:hover { transform: scale(1.12); outline: 2px solid var(--ou-red); }
+  .heat-legend {
+    display: flex; align-items: center; gap: 6px;
+    margin-top: 10px; font-size: 0.72rem; color: var(--muted);
+  }
+  .heat-legend .swatch { width: 16px; height: 12px; border-radius: 2px; display: inline-block; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #eef1f5; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; }
+  tr:hover td { background: #f7f9fc; }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 10px;
+    font-size: 0.72rem; font-weight: 600; color: #fff;
+  }
+  .badge.red { background: var(--red); }
+  .badge.amber { background: var(--amber); }
+  .badge.green { background: var(--green); }
+  .badge.blue { background: var(--ai-blue); }
+  .full { grid-column: 1 / -1; }
+  footer { text-align: center; font-size: 0.75rem; color: var(--muted); padding: 20px; }
+
+  .prob-bar {
+    height: 8px;
+    background: #eef1f5;
+    border-radius: 4px;
+    overflow: hidden;
+    min-width: 60px;
+  }
+  .prob-bar > span {
+    display: block; height: 100%; border-radius: 4px;
+  }
+  .factor-list { list-style: none; padding: 0; margin: 0; }
+  .factor-list li {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 0; border-bottom: 1px solid #eef1f5; font-size: 0.85rem;
+  }
+  .factor-list li:last-child { border-bottom: none; }
+  .factor-list .name { flex: 1; }
+  .factor-list .bar { width: 120px; height: 8px; background: #eef1f5; border-radius: 4px; overflow: hidden; }
+  .factor-list .bar > span { display: block; height: 100%; border-radius: 4px; }
+  .factor-list .val { width: 46px; text-align: right; font-weight: 600; font-size: 0.8rem; }
+  .model-meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 12px;
+    margin-top: 4px;
+  }
+  .model-meta .mm {
+    background: #f7f9fc; border-radius: 8px; padding: 10px 12px;
+  }
+  .model-meta .mm .k { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; }
+  .model-meta .mm .v { font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
+  .scenario-controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  .scenario-controls label { font-size: 0.78rem; color: var(--muted); }
+  .scenario-controls input[type="range"] { width: 140px; }
+  .callout {
+    background: #fdf3f4; border-left: 4px solid var(--ou-red);
+    padding: 12px 14px; border-radius: 6px; font-size: 0.85rem; margin-top: 10px;
+  }
+  .callout.ai {
+    background: var(--ai-light); border-left-color: var(--ai-blue);
+  }
+
+  /* ---- AI Tutor specific ---- */
+  .ai-pill {
+    display: inline-block; background: var(--ai-light); color: var(--ai-blue);
+    font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 10px;
+    margin-left: 6px; vertical-align: middle;
+  }
+  .topic-list { list-style: none; padding: 0; margin: 0; }
+  .topic-list li {
+    display: flex; align-items: center; gap: 10px; padding: 8px 0;
+    border-bottom: 1px solid #eef1f5; font-size: 0.85rem;
+  }
+  .topic-list li:last-child { border-bottom: none; }
+  .topic-list .topic { flex: 1; }
+  .topic-list .count { font-weight: 700; font-size: 0.8rem; width: 40px; text-align: right; }
+  .conv-item {
+    border: 1px solid #eef1f5; border-radius: 8px; padding: 10px 12px;
+    margin-bottom: 10px; font-size: 0.82rem;
+  }
+  .conv-item .q { font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .conv-item .a { color: var(--muted); }
+  .conv-item .meta { font-size: 0.7rem; color: var(--muted); margin-top: 6px; display: flex; gap: 12px; flex-wrap: wrap; }
+  .conv-item.flagged { border-left: 3px solid var(--amber); }
+  .conv-item.escalated { border-left: 3px solid var(--red); }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Studiesucces Dashboard</h1>
+    <div class="sub">Learning analytics for course teams &amp; student support</div>
+  </div>
+  <div class="sub" id="timestamp"></div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="current">Current Data</button>
+  <button class="tab" data-tab="predictive">Predictive Analytics</button>
+  <button class="tab" data-tab="aitutor">AI Tutor <span class="ai-pill">Brightspace</span></button>
+</nav>
+
+<div class="filters">
+  <label>Course</label>
+  <select id="courseSel">
+    <option value="all">All courses (overview)</option>
+    <option value="c1">Course 1</option>
+    <option value="c2">Course 2</option>
+  </select>
+  <label>Presentation</label>
+  <select id="presSel">
+    <option>2024J (Oct 2024)</option>
+    <option>2025B (Feb 2025)</option>
+    <option>2023J (Oct 2023)</option>
+  </select>
+  <label>Week</label>
+  <input type="range" id="weekSlider" min="1" max="16" value="10" style="width:140px;" />
+  <span id="weekLabel" class="sub">Week 10 of 16</span>
+</div>
+
+<main>
+
+  <!-- =========================================================
+       VIEW 1 — CURRENT DATA (unchanged)
+       ========================================================= -->
+  <div id="view-current" class="view active">
+    <section class="kpi-row">
+      <div class="kpi">
+        <div class="label">Active Enrolments</div>
+        <div class="value" id="kpiEnrol">528</div>
+        <div class="delta up" id="kpiEnrolDelta">▲ 3.8% vs. previous presentation</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Pass Rate (so far)</div>
+        <div class="value" id="kpiPass">74%</div>
+        <div class="delta down" id="kpiPassDelta">▼ 2 pts vs. module average</div>
+      </div>
+      <div class="kpi risk">
+        <div class="label">At-Risk Students</div>
+        <div class="value" id="kpiRisk">71</div>
+        <div class="delta" id="kpiRiskDelta">22 red · 49 amber</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Brightspace Activity (7d)</div>
+        <div class="value" id="kpiVle">2,146</div>
+        <div class="delta up" id="kpiVleDelta">▲ 5.4% clicks vs. last week</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Assignment 2 Submission</div>
+        <div class="value" id="kpiTma">71%</div>
+        <div class="delta down" id="kpiTmaDelta">▼ 4 pts vs. previous cohort</div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2>Study Success Overview</h2>
+        <div class="hint">Outcomes so far for the current cohort vs. the previous presentation.</div>
+        <div class="chart-wrap"><canvas id="outcomeChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Grade Distribution</h2>
+        <div class="hint">Assignment scores for the current cohort vs. previous presentation.</div>
+        <div class="chart-wrap"><canvas id="gradeChart"></canvas></div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2>Weekly Withdrawal Flow</h2>
+        <div class="hint">New unregistrations per week; red bars mark weeks with high withdrawal.</div>
+        <div class="chart-wrap"><canvas id="withdrawalChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Retention Curve Comparison</h2>
+        <div class="hint">Cumulative % active students, current vs. previous presentations.</div>
+        <div class="chart-wrap"><canvas id="retentionChart"></canvas></div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2>Brightspace Activity Heatmap</h2>
+        <div class="hint">Day of week × presentation week (darker red = more activity). Hover a cell for details.</div>
+        <div id="heatmapGrid" class="heatmap"></div>
+        <div class="heat-legend">
+          <span>Low</span>
+          <span class="swatch" style="background:var(--heat-1)"></span>
+          <span class="swatch" style="background:var(--heat-2)"></span>
+          <span class="swatch" style="background:var(--heat-3)"></span>
+          <span class="swatch" style="background:var(--heat-4)"></span>
+          <span class="swatch" style="background:var(--heat-5)"></span>
+          <span>High</span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Resource Access Ranking</h2>
+        <div class="hint">Total clicks by Brightspace activity type (current week, all active students).</div>
+        <div class="chart-wrap"><canvas id="resourceChart"></canvas></div>
+      </div>
+    </section>
+
+    <section class="card full">
+      <h2>At-Risk Student List</h2>
+      <div class="hint">Operational intervention list sorted by risk level. Click a row to view the student's trajectory.</div>
+      <table id="riskTable">
+        <thead>
+          <tr>
+            <th>Student ID</th><th>Course</th><th>Risk</th><th>Outcome</th>
+            <th>Last Brightspace Activity</th><th>Missed Assignments</th><th>Recommended Action</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </div>
+
+  <!-- =========================================================
+       VIEW 2 — PREDICTIVE ANALYTICS (unchanged)
+       ========================================================= -->
+  <div id="view-predictive" class="view">
+    <section class="kpi-row">
+      <div class="kpi model">
+        <div class="label">Predicted Pass Rate</div>
+        <div class="value" id="pkPass">74%</div>
+        <div class="delta" id="pkPassD">Model: gradient boosting</div>
+      </div>
+      <div class="kpi model">
+        <div class="label">Predicted Dropout</div>
+        <div class="value" id="pkDrop">13%</div>
+        <div class="delta" id="pkDropD">Interval: 11–15%</div>
+      </div>
+      <div class="kpi model">
+        <div class="label">Model Confidence</div>
+        <div class="value" id="pkConf">0.82</div>
+        <div class="delta" id="pkConfD">AUC on hold-out set</div>
+      </div>
+      <div class="kpi risk">
+        <div class="label">Students Needing Action</div>
+        <div class="value" id="pkAction">71</div>
+        <div class="delta" id="pkActionD">22 high · 49 medium priority</div>
+      </div>
+      <div class="kpi model">
+        <div class="label">Forecast Horizon</div>
+        <div class="value" id="pkHorizon">4 wks</div>
+        <div class="delta">Until next assessment window</div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2>Predicted Outcome Trajectory</h2>
+        <div class="hint">Week-by-week model estimate of pass / fail / withdrawal probability for the current cohort.</div>
+        <div class="chart-wrap"><canvas id="trajectoryChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Risk Distribution</h2>
+        <div class="hint">Number of students per predicted-risk band. Higher bands trigger intervention workflows.</div>
+        <div class="chart-wrap"><canvas id="riskDistChart"></canvas></div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2>Top Predictive Factors</h2>
+        <div class="hint">Relative contribution of features to the dropout prediction (global importance).</div>
+        <ul class="factor-list" id="factorList"></ul>
+      </div>
+      <div class="card">
+        <h2>Model Summary</h2>
+        <div class="hint">Snapshot of the prediction model currently in use.</div>
+        <div class="model-meta">
+          <div class="mm"><div class="k">Algorithm</div><div class="v">GBM</div></div>
+          <div class="mm"><div class="k">AUC</div><div class="v" id="mmAuc">0.82</div></div>
+          <div class="mm"><div class="k">Precision</div><div class="v" id="mmPrec">0.78</div></div>
+          <div class="mm"><div class="k">Recall</div><div class="v" id="mmRec">0.71</div></div>
+          <div class="mm"><div class="k">Trained on</div><div class="v" id="mmTrain">2021–2024</div></div>
+          <div class="mm"><div class="k">Last trained</div><div class="v" id="mmLast">2025-01-12</div></div>
+        </div>
+        <div class="callout">
+          <strong>Note:</strong> Predictions are advisory. Always combine model output with
+          tutor judgement and student context before taking action.
+        </div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2>Scenario Simulation</h2>
+        <div class="hint">Adjust assumptions to see how the predicted pass rate responds (mock).</div>
+        <div class="scenario-controls">
+          <label>Extra tutoring sessions</label>
+          <input type="range" id="scTutoring" min="0" max="6" value="0" />
+          <span id="scTutoringVal" class="sub">0</span>
+        </div>
+        <div class="scenario-controls">
+          <label>Earlier assignment reminders</label>
+          <input type="range" id="scReminders" min="0" max="4" value="0" />
+          <span id="scRemindersVal" class="sub">0</span>
+        </div>
+        <div class="chart-wrap" style="height:220px;"><canvas id="scenarioChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Students Ranked by Predicted Risk</h2>
+        <div class="hint">Top of the list is most likely to be at risk of dropout or failure in the next 4 weeks.</div>
+        <table id="predTable">
+          <thead>
+            <tr><th>Student ID</th><th>Course</th><th>Predicted Outcome</th><th>Probability</th><th>Top Driver</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- =========================================================
+       VIEW 3 — AI TUTOR (NEW)
+       ========================================================= -->
+  <div id="view-aitutor" class="view">
+
+    <!-- AI Tutor KPI row -->
+    <section class="kpi-row">
+      <div class="kpi ai">
+        <div class="label">Active Users (7d)</div>
+        <div class="value" id="aiUsers">187</div>
+        <div class="delta up" id="aiUsersD">▲ 12.4% vs. previous week</div>
+      </div>
+      <div class="kpi ai">
+        <div class="label">Conversations (7d)</div>
+        <div class="value" id="aiConvos">642</div>
+        <div class="delta up" id="aiConvosD">▲ 8.1% vs. previous week</div>
+      </div>
+      <div class="kpi ai">
+        <div class="label">Avg. Satisfaction</div>
+        <div class="value" id="aiSat">4.2 / 5</div>
+        <div class="delta" id="aiSatD">Based on 214 ratings</div>
+      </div>
+      <div class="kpi risk">
+        <div class="label">Escalated to Tutor</div>
+        <div class="value" id="aiEsc">38</div>
+        <div class="delta" id="aiEscD">5.9% of conversations</div>
+      </div>
+      <div class="kpi ai">
+        <div class="label">Answer Helpfulness</div>
+        <div class="value" id="aiHelp">81%</div>
+        <div class="delta" id="aiHelpD">Marked helpful by students</div>
+      </div>
+    </section>
+
+    <!-- Engagement + prediction -->
+    <section class="grid-2">
+      <div class="card">
+        <h2>AI Tutor Usage Over Time</h2>
+        <div class="hint">Weekly conversations and unique students using the AI tutor in Brightspace.</div>
+        <div class="chart-wrap"><canvas id="aiUsageChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Predicted Impact on Outcomes</h2>
+        <div class="hint">Model estimate of how AI tutor use relates to pass and dropout probability (mock).</div>
+        <div class="chart-wrap"><canvas id="aiImpactChart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- Topics + sentiment -->
+    <section class="grid-2">
+      <div class="card">
+        <h2>Most Asked Topics</h2>
+        <div class="hint">Topic clusters detected from student questions in the last 7 days.</div>
+        <ul class="topic-list" id="aiTopics"></ul>
+      </div>
+      <div class="card">
+        <h2>Student Sentiment in Conversations</h2>
+        <div class="hint">Distribution of sentiment detected across recent AI tutor conversations.</div>
+        <div class="chart-wrap"><canvas id="aiSentimentChart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- Conversation quality + escalations -->
+    <section class="grid-2">
+      <div class="card">
+        <h2>Answer Quality Breakdown</h2>
+        <div class="hint">How students rated AI tutor responses (thumbs up/down and follow-up behaviour).</div>
+        <div class="chart-wrap"><canvas id="aiQualityChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Escalations &amp; Flags</h2>
+        <div class="hint">Conversations escalated to a human tutor or flagged for review.</div>
+        <table id="aiEscTable">
+          <thead>
+            <tr><th>Student</th><th>Course</th><th>Reason</th><th>Status</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Recent conversations sample -->
+    <section class="card full">
+      <h2>Recent Conversations (Sample)</h2>
+      <div class="hint">Anonymised excerpts of recent AI tutor conversations. Flagged items need tutor review.</div>
+      <div id="aiConvList"></div>
+      <div class="callout ai">
+        <strong>Note:</strong> The AI tutor is a support tool, not a replacement for tutors.
+        Escalated conversations are routed to the responsible tutor in Brightspace.
+      </div>
+    </section>
+  </div>
+
+</main>
+
+<footer>
+  Mock-up for demonstration only · Studiesucces Dashboard · Open Universiteit
+</footer>
+
+<script>
+// =========================================================
+// Mock data
+// =========================================================
+const DATA = {
+  all: {
+    kpi: { enrol: 528, enrolD: "▲ 3.8% vs. previous presentation", pass: "74%", passD: "▼ 2 pts vs. module average",
+           risk: 71, riskD: "22 red · 49 amber", vle: "2,146", vleD: "▲ 5.4% clicks vs. last week",
+           tma: "71%", tmaD: "▼ 4 pts vs. previous cohort" },
+    outcomes: { labels: ["Pass","Fail","Withdrawn","Still active"], current: [318, 68, 54, 88], previous: [332, 61, 47, 82] },
+    grades:   { labels: ["<5","5–5.9","6–6.9","7–7.9","8–8.9","9–10"], current: [28,58,104,96,68,26], previous: [24,52,98,102,74,32] },
+    withdrawals: [3,2,5,7,10,8,15,12,13,10,8,7,5,3,2,1],
+    retention: { current: [100,99,98,97,95,93,91,89,88,87,86,85,84,84,83,83],
+                 previous:[100,99,99,98,97,96,95,93,92,92,91,90,90,89,89,88] },
+    resources: [7200,5300,4400,2400,2000,1500,900],
+    riskRows: [
+      ["OU-2024J-1042","Course 1","red","Fail likely","14 days ago","Assignment 1, Assignment 2","Outreach call"],
+      ["OU-2024J-1118","Course 1","red","Fail likely","11 days ago","Assignment 2","Outreach call"],
+      ["OU-2024J-1203","Course 2","amber","Borderline","4 days ago","Assignment 2","Email check-in"],
+      ["OU-2024J-1247","Course 1","amber","Borderline","6 days ago","Assignment 2","Email check-in"],
+      ["OU-2024J-1301","Course 2","green","On track","Yesterday","None","—"],
+      ["OU-2024J-1355","Course 2","amber","Borderline","3 days ago","None","Monitor"],
+      ["OU-2024J-1402","Course 1","red","Fail likely","18 days ago","Assignment 1, Assignment 2","Outreach call"]
+    ],
+    pred: {
+      kpi: { pass: "74%", drop: "13%", dropRange: "Interval: 11–15%", conf: "0.82", confLabel: "AUC on hold-out set",
+             action: 71, actionLabel: "22 high · 49 medium priority" },
+      trajectory: {
+        weeks: ["W1","W2","W3","W4","W5","W6","W7","W8","W9","W10"],
+        pass: [80,79,78,77,76,75,75,74,74,74],
+        fail: [10,11,12,13,14,15,15,16,16,16],
+        drop: [10,10,10,10,10,10,10,10,10,10]
+      },
+      riskBands: { labels: ["Very low","Low","Medium","High","Very high"], values: [212,168,77,52,19] },
+      factors: [
+        ["Days since last Brightspace login", 0.28, "#a6192e"],
+        ["Assignments submitted on time", 0.24, "#c0392b"],
+        ["Forum participation (posts)", 0.16, "#d9534f"],
+        ["Quiz completion rate", 0.13, "#e67e22"],
+        ["Prior education level", 0.09, "#4a7bb5"],
+        ["Hours in Brightspace per week", 0.06, "#5b8ec4"],
+        ["Age band", 0.04, "#8aa9d1"]
+      ],
+      students: [
+        ["OU-2024J-1042","Course 1","Dropout","0.91","No login in 14 days"],
+        ["OU-2024J-1402","Course 1","Dropout","0.88","No login in 18 days"],
+        ["OU-2024J-1118","Course 1","Fail","0.84","Missed Assignment 2"],
+        ["OU-2024J-1247","Course 1","Fail","0.72","Missed Assignment 2"],
+        ["OU-2024J-1203","Course 2","Fail","0.65","Low forum activity"],
+        ["OU-2024J-1355","Course 2","Borderline","0.58","Few quiz attempts"],
+        ["OU-2024J-1301","Course 2","Pass","0.79","On track"]
+      ],
+      meta: { auc: "0.82", prec: "0.78", rec: "0.71" }
+    },
+    ai: {
+      kpi: { users: 187, usersD: "▲ 12.4% vs. previous week",
+             convos: 642, convosD: "▲ 8.1% vs. previous week",
+             sat: "4.2 / 5", satD: "Based on 214 ratings",
+             esc: 38, escD: "5.9% of conversations",
+             help: "81%", helpD: "Marked helpful by students" },
+      usage: {
+        weeks: ["W4","W5","W6","W7","W8","W9","W10"],
+        convos: [120, 165, 210, 340, 410, 560, 642],
+        students: [58, 74, 96, 132, 158, 172, 187]
+      },
+      impact: {
+        labels: ["Pass","Fail","Dropout"],
+        users: [86, 9, 5],      // % outcomes for students who used AI tutor
+        nonUsers: [68, 18, 14]  // % outcomes for students who did not
+      },
+      topics: [
+        ["Assignment structure & requirements", 142],
+        ["Understanding feedback on Assignment 2", 118],
+        ["Exam preparation & study tips", 96],
+        ["Brightspace navigation help", 71],
+        ["Citation & academic writing", 58],
+        ["Technical issues (submissions, access)", 47],
+        ["Other", 110]
+      ],
+      sentiment: { labels: ["Positive","Neutral","Confused","Frustrated"], values: [48, 34, 12, 6] },
+      quality: {
+        labels: ["Helpful (thumbs up)","Not helpful (thumbs down)","No rating","Student rephrased question"],
+        values: [520, 62, 40, 20]
+      },
+      escalations: [
+        ["OU-2024J-1042","Course 1","Repeated frustration with feedback","Escalated to tutor"],
+        ["OU-2024J-1247","Course 1","Question about personal circumstances","Escalated to student support"],
+        ["OU-2024J-1203","Course 2","Academic integrity question","Flagged for review"],
+        ["OU-2024J-1355","Course 2","Technical issue with submission","Resolved"]
+      ],
+      conversations: [
+        { q: "How should I structure my Assignment 2 report?",
+          a: "Based on the course rubric, start with a short introduction, then a methods section...",
+          meta: ["Course 1","Positive","No flags"], cls: "" },
+        { q: "I don't understand the feedback on my last assignment, it says 'lacks critical depth'.",
+          a: "That often means the analysis describes rather than evaluates. You could try...",
+          meta: ["Course 1","Neutral","Helpful rating"], cls: "" },
+        { q: "I keep getting an error when uploading my submission to Brightspace.",
+          a: "Let's troubleshoot: check file size, format, and try a different browser...",
+          meta: ["Course 2","Frustrated","Escalated to tutor"], cls: "escalated" },
+        { q: "Can you write my assignment for me? I'm running out of time.",
+          a: "I can't write the assignment for you, but I can help you plan and structure it...",
+          meta: ["Course 1","Neutral","Flagged: academic integrity"], cls: "flagged" }
+      ]
+    }
+  },
+  c1: {
+    kpi: { enrol: 302, enrolD: "▲ 2.1% vs. previous presentation", pass: "69%", passD: "▼ 4 pts vs. module average",
+           risk: 46, riskD: "15 red · 31 amber", vle: "1,214", vleD: "▲ 3.0% clicks vs. last week",
+           tma: "66%", tmaD: "▼ 6 pts vs. previous cohort" },
+    outcomes: { labels: ["Pass","Fail","Withdrawn","Still active"], current: [178, 42, 34, 48], previous: [188, 36, 29, 45] },
+    grades:   { labels: ["<5","5–5.9","6–6.9","7–7.9","8–8.9","9–10"], current: [18,34,62,55,40,15], previous: [14,30,58,60,45,20] },
+    withdrawals: [2,1,3,4,6,5,9,7,8,6,5,4,3,2,1,1],
+    retention: { current: [100,99,98,97,95,93,91,89,88,87,86,85,84,84,83,83],
+                 previous:[100,99,99,98,97,96,95,93,92,92,91,90,90,89,89,88] },
+    resources: [4200,3100,2600,1400,1200,900,500],
+    riskRows: [
+      ["OU-2024J-1042","Course 1","red","Fail likely","14 days ago","Assignment 1, Assignment 2","Outreach call"],
+      ["OU-2024J-1118","Course 1","red","Fail likely","11 days ago","Assignment 2","Outreach call"],
+      ["OU-2024J-1247","Course 1","amber","Borderline","6 days ago","Assignment 2","Email check-in"],
+      ["OU-2024J-1402","Course 1","red","Fail likely","18 days ago","Assignment 1, Assignment 2","Outreach call"]
+    ],
+    pred: {
+      kpi: { pass: "69%", drop: "18%", dropRange: "Interval: 15–21%", conf: "0.79", confLabel: "AUC on hold-out set",
+             action: 46, actionLabel: "15 high · 31 medium priority" },
+      trajectory: {
+        weeks: ["W1","W2","W3","W4","W5","W6","W7","W8","W9","W10"],
+        pass: [78,76,74,72,71,70,69,69,69,69],
+        fail: [12,13,14,15,16,17,18,18,18,18],
+        drop: [10,11,12,13,13,13,13,13,13,13]
+      },
+      riskBands: { labels: ["Very low","Low","Medium","High","Very high"], values: [96,102,48,38,18] },
+      factors: [
+        ["Days since last Brightspace login", 0.31, "#a6192e"],
+        ["Assignments submitted on time", 0.22, "#c0392b"],
+        ["Forum participation (posts)", 0.15, "#d9534f"],
+        ["Quiz completion rate", 0.12, "#e67e22"],
+        ["Prior education level", 0.10, "#4a7bb5"],
+        ["Hours in Brightspace per week", 0.06, "#5b8ec4"],
+        ["Age band", 0.04, "#8aa9d1"]
+      ],
+      students: [
+        ["OU-2024J-1042","Course 1","Dropout","0.91","No login in 14 days"],
+        ["OU-2024J-1402","Course 1","Dropout","0.88","No login in 18 days"],
+        ["OU-2024J-1118","Course 1","Fail","0.84","Missed Assignment 2"],
+        ["OU-2024J-1247","Course 1","Fail","0.72","Missed Assignment 2"]
+      ],
+      meta: { auc: "0.79", prec: "0.74", rec: "0.68" }
+    },
+    ai: {
+      kpi: { users: 112, usersD: "▲ 10.2% vs. previous week",
+             convos: 398, convosD: "▲ 6.4% vs. previous week",
+             sat: "4.0 / 5", satD: "Based on 132 ratings",
+             esc: 27, escD: "6.8% of conversations",
+             help: "78%", helpD: "Marked helpful by students" },
+      usage: {
+        weeks: ["W4","W5","W6","W7","W8","W9","W10"],
+        convos: [80, 105, 140, 210, 260, 340, 398],
+        students: [34, 46, 61, 84, 98, 106, 112]
+      },
+      impact: {
+        labels: ["Pass","Fail","Dropout"],
+        users: [81, 12, 7],
+        nonUsers: [64, 20, 16]
+      },
+      topics: [
+        ["Assignment structure & requirements", 96],
+        ["Understanding feedback on Assignment 2", 78],
+        ["Exam preparation & study tips", 61],
+        ["Brightspace navigation help", 44],
+        ["Citation & academic writing", 38],
+        ["Technical issues (submissions, access)", 32],
+        ["Other", 49]
+      ],
+      sentiment: { labels: ["Positive","Neutral","Confused","Frustrated"], values: [44, 36, 13, 7] },
+      quality: {
+        labels: ["Helpful (thumbs up)","Not helpful (thumbs down)","No rating","Student rephrased question"],
+        values: [318, 42, 26, 12]
+      },
+      escalations: [
+        ["OU-2024J-1042","Course 1","Repeated frustration with feedback","Escalated to tutor"],
+        ["OU-2024J-1247","Course 1","Question about personal circumstances","Escalated to student support"],
+        ["OU-2024J-1355","Course 1","Technical issue with submission","Resolved"]
+      ],
+      conversations: [
+        { q: "How should I structure my Assignment 2 report?",
+          a: "Based on the course rubric, start with a short introduction, then a methods section...",
+          meta: ["Course 1","Positive","No flags"], cls: "" },
+        { q: "I don't understand the feedback on my last assignment, it says 'lacks critical depth'.",
+          a: "That often means the analysis describes rather than evaluates. You could try...",
+          meta: ["Course 1","Neutral","Helpful rating"], cls: "" },
+        { q: "Can you write my assignment for me? I'm running out of time.",
+          a: "I can't write the assignment for you, but I can help you plan and structure it...",
+          meta: ["Course 1","Neutral","Flagged: academic integrity"], cls: "flagged" }
+      ]
+    }
+  },
+  c2: {
+    kpi: { enrol: 226, enrolD: "▲ 6.0% vs. previous presentation", pass: "81%", passD: "▲ 1 pt vs. module average",
+           risk: 25, riskD: "7 red · 18 amber", vle: "932", vleD: "▲ 8.1% clicks vs. last week",
+           tma: "78%", tmaD: "▼ 1 pt vs. previous cohort" },
+    outcomes: { labels: ["Pass","Fail","Withdrawn","Still active"], current: [140, 26, 20, 40], previous: [144, 25, 18, 37] },
+    grades:   { labels: ["<5","5–5.9","6–6.9","7–7.9","8–8.9","9–10"], current: [10,24,42,41,28,11], previous: [10,22,40,42,29,12] },
+    withdrawals: [1,1,2,3,4,3,6,5,5,4,3,3,2,1,1,0],
+    retention: { current: [100,100,99,98,97,96,94,93,92,91,91,90,89,89,88,88],
+                 previous:[100,100,99,99,98,97,96,95,94,94,93,92,92,92,91,91] },
+    resources: [3000,2200,1800,1000,800,600,400],
+    riskRows: [
+      ["OU-2024J-1203","Course 2","amber","Borderline","4 days ago","Assignment 2","Email check-in"],
+      ["OU-2024J-1301","Course 2","green","On track","Yesterday","None","—"],
+      ["OU-2024J-1355","Course 2","amber","Borderline","3 days ago","None","Monitor"]
+    ],
+    pred: {
+      kpi: { pass: "81%", drop: "9%", dropRange: "Interval: 7–12%", conf: "0.85", confLabel: "AUC on hold-out set",
+             action: 25, actionLabel: "7 high · 18 medium priority" },
+      trajectory: {
+        weeks: ["W1","W2","W3","W4","W5","W6","W7","W8","W9","W10"],
+        pass: [84,84,83,83,82,82,81,81,81,81],
+        fail: [8,8,9,9,10,10,10,10,10,10],
+        drop: [8,8,8,8,8,8,9,9,9,9]
+      },
+      riskBands: { labels: ["Very low","Low","Medium","High","Very high"], values: [116,66,29,14,1] },
+      factors: [
+        ["Days since last Brightspace login", 0.26, "#a6192e"],
+        ["Assignments submitted on time", 0.25, "#c0392b"],
+        ["Quiz completion rate", 0.18, "#e67e22"],
+        ["Forum participation (posts)", 0.12, "#d9534f"],
+        ["Prior education level", 0.09, "#4a7bb5"],
+        ["Hours in Brightspace per week", 0.06, "#5b8ec4"],
+        ["Age band", 0.04, "#8aa9d1"]
+      ],
+      students: [
+        ["OU-2024J-1203","Course 2","Fail","0.65","Low forum activity"],
+        ["OU-2024J-1355","Course 2","Borderline","0.58","Few quiz attempts"],
+        ["OU-2024J-1301","Course 2","Pass","0.79","On track"]
+      ],
+      meta: { auc: "0.85", prec: "0.80", rec: "0.74" }
+    },
+    ai: {
+      kpi: { users: 75, usersD: "▲ 15.6% vs. previous week",
+             convos: 244, convosD: "▲ 11.2% vs. previous week",
+             sat: "4.4 / 5", satD: "Based on 82 ratings",
+             esc: 11, escD: "4.5% of conversations",
+             help: "85%", helpD: "Marked helpful by students" },
+      usage: {
+        weeks: ["W4","W5","W6","W7","W8","W9","W10"],
+        convos: [40, 60, 70, 130, 150, 220, 244],
+        students: [24, 28, 35, 48, 60, 66, 75]
+      },
+      impact: {
+        labels: ["Pass","Fail","Dropout"],
+        users: [89, 7, 4],
+        nonUsers: [72, 16, 12]
+      },
+      topics: [
+        ["Exam preparation & study tips", 58],
+        ["Assignment structure & requirements", 46],
+        ["Understanding feedback on Assignment 2", 40],
+        ["Brightspace navigation help", 27],
+        ["Citation & academic writing", 20],
+        ["Technical issues (submissions, access)", 15],
+        ["Other", 38]
+      ],
+      sentiment: { labels: ["Positive","Neutral","Confused","Frustrated"], values: [55, 30, 11, 4] },
+      quality: {
+        labels: ["Helpful (thumbs up)","Not helpful (thumbs down)","No rating","Student rephrased question"],
+        values: [202, 20, 14, 8]
+      },
+      escalations: [
+        ["OU-2024J-1203","Course 2","Academic integrity question","Flagged for review"],
+        ["OU-2024J-1355","Course 2","Technical issue with submission","Resolved"]
+      ],
+      conversations: [
+        { q: "Can you explain what 'academic integrity' means for my essay?",
+          a: "Academic integrity means presenting your own work and crediting sources properly...",
+          meta: ["Course 2","Positive","No flags"], cls: "" },
+        { q: "I keep getting an error when uploading my submission to Brightspace.",
+          a: "Let's troubleshoot: check file size, format, and try a different browser...",
+          meta: ["Course 2","Frustrated","Escalated to tutor"], cls: "escalated" }
+      ]
+    }
+  }
+};
+
+// =========================================================
+// Chart defaults
+// =========================================================
+Chart.defaults.font.family = "Segoe UI, Roboto, sans-serif";
+Chart.defaults.color = "#6b7a8f";
+Chart.defaults.plugins.legend.labels.boxWidth = 12;
+
+const weeks = Array.from({length: 16}, (_, i) => `W${i+1}`);
+
+let outcomeChart, gradeChart, withdrawalChart, retentionChart, resourceChart;
+let trajectoryChart, riskDistChart, scenarioChart;
+let aiUsageChart, aiImpactChart, aiSentimentChart, aiQualityChart;
+
+// ---------------- Current charts ----------------
+function buildCurrentCharts(d) {
+  [outcomeChart, gradeChart, withdrawalChart, retentionChart, resourceChart]
+    .forEach(c => c && c.destroy());
+
+  outcomeChart = new Chart(document.getElementById("outcomeChart"), {
+    type: "doughnut",
+    data: { labels: d.outcomes.labels,
+      datasets: [{ data: d.outcomes.current,
+        backgroundColor: ["#5cb85c","#d9534f","#f0ad4e","#4a90d9"], borderWidth: 0 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: "62%",
+      plugins: { legend: { position: "right" },
+        tooltip: { callbacks: { label: ctx => {
+          const total = d.outcomes.current.reduce((a,b)=>a+b,0);
+          return `${ctx.label}: ${ctx.raw} (${Math.round(ctx.raw/total*100)}%)`;
+        }}}}}
+  });
+
+  gradeChart = new Chart(document.getElementById("gradeChart"), {
+    type: "bar",
+    data: { labels: d.grades.labels, datasets: [
+      { label: "Current", data: d.grades.current, backgroundColor: "#a6192e" },
+      { label: "Previous", data: d.grades.previous, backgroundColor: "#e2b6be" }
+    ]},
+    options: { responsive: true, maintainAspectRatio: false,
+      scales: { y: { beginAtZero: true, title: { display: true, text: "Students" } } } }
+  });
+
+  withdrawalChart = new Chart(document.getElementById("withdrawalChart"), {
+    type: "bar",
+    data: { labels: weeks, datasets: [{
+      label: "Unregistrations", data: d.withdrawals,
+      backgroundColor: d.withdrawals.map(v => v >= 7 ? "#d9534f" : "#f0ad4e")
+    }]},
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, title: { display: true, text: "New withdrawals" } },
+                x: { title: { display: true, text: "Presentation week" } } } }
+  });
+
+  retentionChart = new Chart(document.getElementById("retentionChart"), {
+    type: "line",
+    data: { labels: weeks, datasets: [
+      { label: "Current", data: d.retention.current, borderColor: "#a6192e",
+        backgroundColor: "rgba(166,25,46,0.08)", fill: true, tension: 0.3, pointRadius: 2 },
+      { label: "Previous", data: d.retention.previous, borderColor: "#a8c0dd",
+        borderDash: [5,4], fill: false, tension: 0.3, pointRadius: 2 }
+    ]},
+    options: { responsive: true, maintainAspectRatio: false,
+      scales: { y: { min: 70, max: 100, title: { display: true, text: "% active" } },
+                x: { title: { display: true, text: "Week" } } } }
+  });
+
+  resourceChart = new Chart(document.getElementById("resourceChart"), {
+    type: "bar",
+    data: { labels: ["Content pages","Discussion forum","Course home","Quizzes","Files & resources","Subpages","External links"],
+      datasets: [{ label: "Clicks", data: d.resources, backgroundColor: "#4a7bb5" }]},
+    options: { indexAxis: "y", responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { beginAtZero: true, title: { display: true, text: "Clicks (this week)" } } } }
+  });
+}
+
+// ---------------- Predictive charts ----------------
+function buildPredictiveCharts(d) {
+  [trajectoryChart, riskDistChart, scenarioChart].forEach(c => c && c.destroy());
+
+  const t = d.pred.trajectory;
+  trajectoryChart = new Chart(document.getElementById("trajectoryChart"), {
+    type: "line",
+    data: { labels: t.weeks, datasets: [
+      { label: "Pass probability", data: t.pass, borderColor: "#5cb85c",
+        backgroundColor: "rgba(92,184,92,0.08)", fill: true, tension: 0.3, pointRadius: 2 },
+      { label: "Fail probability", data: t.fail, borderColor: "#d9534f",
+        backgroundColor: "rgba(217,83,79,0.06)", fill: true, tension: 0.3, pointRadius: 2 },
+      { label: "Dropout probability", data: t.drop, borderColor: "#f0ad4e",
+        borderDash: [4,4], fill: false, tension: 0.3, pointRadius: 2 }
+    ]},
+    options: { responsive: true, maintainAspectRatio: false,
+      scales: { y: { min: 0, max: 100, title: { display: true, text: "% probability" } },
+                x: { title: { display: true, text: "Week" } } } }
+  });
+
+  const rb = d.pred.riskBands;
+  riskDistChart = new Chart(document.getElementById("riskDistChart"), {
+    type: "bar",
+    data: { labels: rb.labels, datasets: [{
+      label: "Students", data: rb.values,
+      backgroundColor: ["#5cb85c","#a8c0dd","#f0ad4e","#e67e22","#a6192e"]
+    }]},
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, title: { display: true, text: "Students" } } } }
+  });
+
+  buildScenarioChart(d);
+}
+
+let scenarioBase = null;
+function buildScenarioChart(d) {
+  const basePass = parseFloat(d.pred.kpi.pass);
+  scenarioBase = ["Now","+1 wk","+2 wks","+3 wks","+4 wks"].map((_, i) =>
+    Math.min(100, basePass + i * 0.4));
+  renderScenario();
+}
+function renderScenario() {
+  if (!scenarioBase) return;
+  if (scenarioChart) scenarioChart.destroy();
+  const tutoring = +document.getElementById("scTutoring").value;
+  const reminders = +document.getElementById("scReminders").value;
+  const uplift = tutoring * 1.5 + reminders * 1.2;
+  const data = scenarioBase.map(v => Math.min(100, +(v + uplift).toFixed(1)));
+  scenarioChart = new Chart(document.getElementById("scenarioChart"), {
+    type: "line",
+    data: { labels: ["Now","+1 wk","+2 wks","+3 wks","+4 wks"], datasets: [
+      { label: "Baseline", data: scenarioBase, borderColor: "#a8c0dd",
+        borderDash: [4,4], fill: false, tension: 0.3, pointRadius: 2 },
+      { label: "With interventions", data: data, borderColor: "#a6192e",
+        backgroundColor: "rgba(166,25,46,0.08)", fill: true, tension: 0.3, pointRadius: 3 }
+    ]},
+    options: { responsive: true, maintainAspectRatio: false,
+      scales: { y: { min: Math.max(0, Math.min(...scenarioBase) - 5), max: 100,
+                      title: { display: true, text: "Predicted pass %" } } } }
+  });
+  document.getElementById("scTutoringVal").textContent = tutoring;
+  document.getElementById("scRemindersVal").textContent = reminders;
+}
+
+// ---------------- AI Tutor charts ----------------
+function buildAiCharts(d) {
+  [aiUsageChart, aiImpactChart, aiSentimentChart, aiQualityChart]
+    .forEach(c => c && c.destroy());
+
+  const u = d.ai.usage;
+  aiUsageChart = new Chart(document.getElementById("aiUsageChart"), {
+    type: "line",
+    data: { labels: u.weeks, datasets: [
+      { label: "Conversations", data: u.convos, borderColor: "#2b6cb0",
+        backgroundColor: "rgba(43,108,176,0.08)", fill: true, tension: 0.3, pointRadius: 3, yAxisID: "y" },
+      { label: "Unique students", data: u.students, borderColor: "#5b8ec4",
+        borderDash: [4,4], fill: false, tension: 0.3, pointRadius: 3, yAxisID: "y1" }
+    ]},
+    options: { responsive: true, maintainAspectRatio: false,
+      scales: {
+        y:  { position: "left",  beginAtZero: true, title: { display: true, text: "Conversations" } },
+        y1: { position: "right", beginAtZero: true, title: { display: true, text: "Students" }, grid: { drawOnChartArea: false } }
+      } }
+  });
+
+  const imp = d.ai.impact;
+  aiImpactChart = new Chart(document.getElementById("aiImpactChart"), {
+    type: "bar",
+    data: { labels: imp.labels, datasets: [
+      { label: "Used AI tutor", data: imp.users, backgroundColor: "#2b6cb0" },
+      { label: "Did not use", data: imp.nonUsers, backgroundColor: "#c3d3e8" }
+    ]},
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.raw}%` } } },
+      scales: { y: { beginAtZero: true, max: 100, title: { display: true, text: "% of students" } } } }
+  });
+
+  const s = d.ai.sentiment;
+  aiSentimentChart = new Chart(document.getElementById("aiSentimentChart"), {
+    type: "doughnut",
+    data: { labels: s.labels, datasets: [{
+      data: s.values, borderWidth: 0,
+      backgroundColor: ["#5cb85c","#a8c0dd","#f0ad4e","#d9534f"]
+    }]},
+    options: { responsive: true, maintainAspectRatio: false, cutout: "60%",
+      plugins: { legend: { position: "right" },
+        tooltip: { callbacks: { label: ctx => {
+          const total = s.values.reduce((a,b)=>a+b,0);
+          return `${ctx.label}: ${ctx.raw}%`;
+        }}}}}
+  });
+
+  const q = d.ai.quality;
+  aiQualityChart = new Chart(document.getElementById("aiQualityChart"), {
+    type: "bar",
+    data: { labels: q.labels, datasets: [{
+      label: "Conversations", data: q.values,
+      backgroundColor: ["#5cb85c","#d9534f","#a8c0dd","#f0ad4e"]
+    }]},
+    options: { indexAxis: "y", responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { beginAtZero: true, title: { display: true, text: "Conversations" } } } }
+  });
+}
+
+// ---------------- AI Tutor lists & table ----------------
+function renderAi(d) {
+  // KPIs
+  const k = d.ai.kpi;
+  document.getElementById("aiUsers").textContent = k.users;
+  document.getElementById("aiUsersD").textContent = k.usersD;
+  document.getElementById("aiConvos").textContent = k.convos;
+  document.getElementById("aiConvosD").textContent = k.convosD;
+  document.getElementById("aiSat").textContent = k.sat;
+  document.getElementById("aiSatD").textContent = k.satD;
+  document.getElementById("aiEsc").textContent = k.esc;
+  document.getElementById("aiEscD").textContent = k.escD;
+  document.getElementById("aiHelp").textContent = k.help;
+  document.getElementById("aiHelpD").textContent = k.helpD;
+
+  // Topics
+  const topics = document.getElementById("aiTopics");
+  topics.innerHTML = "";
+  const max = Math.max(...d.ai.topics.map(t => t[1]));
+  d.ai.topics.forEach(([name, count]) => {
+    const li = document.createElement("li");
+    li.innerHTML = `
+      <span class="topic">${name}</span>
+      <span class="bar" style="width:120px; height:8px; background:#eef1f5; border-radius:4px; overflow:hidden;">
+        <span style="display:block; height:100%; width:${Math.round(count/max*100)}%; background:#2b6cb0; border-radius:4px;"></span>
+      </span>
+      <span class="count">${count}</span>`;
+    topics.appendChild(li);
+  });
+
+  // Escalations table
+  const escTbody = document.querySelector("#aiEscTable tbody");
+  escTbody.innerHTML = "";
+  d.ai.escalations.forEach(e => {
+    const statusClass = e[3].includes("Escalated") ? "red" : e[3].includes("Flagged") ? "amber" : "green";
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${e[0]}</td><td>${e[1]}</td><td>${e[2]}</td>
+      <td><span class="badge ${statusClass}">${e[3]}</span></td>`;
+    escTbody.appendChild(tr);
+  });
+
+  // Conversations
+  const convList = document.getElementById("aiConvList");
+  convList.innerHTML = "";
+  d.ai.conversations.forEach(c => {
+    const div = document.createElement("div");
+    div.className = "conv-item " + c.cls;
+    div.innerHTML = `
+      <div class="q">“${c.q}”</div>
+      <div class="a">AI: ${c.a}</div>
+      <div class="meta">${c.meta.map(m => `<span>${m}</span>`).join(" · ")}</div>`;
+    convList.appendChild(div);
+  });
+}
+
+// ---------------- Factor list / predictive table ----------------
+function renderFactors(factors) {
+  const list = document.getElementById("factorList");
+  list.innerHTML = "";
+  factors.forEach(([name, weight, color]) => {
+    const li = document.createElement("li");
+    li.innerHTML = `
+      <span class="name">${name}</span>
+      <span class="bar"><span style="width:${Math.round(weight*100)}%; background:${color};"></span></span>
+      <span class="val">${weight.toFixed(2)}</span>`;
+    list.appendChild(li);
+  });
+}
+function renderPredTable(students) {
+  const tbody = document.querySelector("#predTable tbody");
+  tbody.innerHTML = "";
+  students.forEach(s => {
+    const p = parseFloat(s[3]);
+    const color = p >= 0.8 ? "var(--red)" : p >= 0.6 ? "var(--amber)" : "var(--green)";
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${s[0]}</td><td>${s[1]}</td><td>${s[2]}</td>
+      <td><div style="display:flex; align-items:center; gap:8px;">
+        <div class="prob-bar"><span style="width:${Math.round(p*100)}%; background:${color};"></span></div>
+        <span>${p.toFixed(2)}</span></div></td>
+      <td>${s[4]}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ---------------- Heatmap & risk table ----------------
+const days = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+function buildHeatmapData(seed) {
+  let s = seed;
+  const rand = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+  const data = [];
+  for (let d = 0; d < days.length; d++) {
+    const row = [];
+    for (let w = 0; w < 16; w++) {
+      let v = 15 + (d < 5 ? 40 : 8) + Math.round(rand() * 30);
+      if (w === 3 || w === 7 || w === 11) v += 35;
+      if (w < 3) v += 25;
+      row.push(v);
+    }
+    data.push(row);
+  }
+  return data;
+}
+function heatClass(v) {
+  if (v < 30) return "var(--heat-1)";
+  if (v < 50) return "var(--heat-2)";
+  if (v < 70) return "var(--heat-3)";
+  if (v < 90) return "var(--heat-4)";
+  return "var(--heat-5)";
+}
+function renderHeatmap(seed) {
+  const grid = document.getElementById("heatmapGrid");
+  grid.innerHTML = "";
+  const data = buildHeatmapData(seed);
+  grid.appendChild(Object.assign(document.createElement("div"), { className: "corner" }));
+  for (let w = 0; w < 16; w++) {
+    const el = document.createElement("div");
+    el.className = "col-label"; el.textContent = `W${w+1}`;
+    grid.appendChild(el);
+  }
+  for (let d = 0; d < days.length; d++) {
+    const label = document.createElement("div");
+    label.className = "row-label"; label.textContent = days[d];
+    grid.appendChild(label);
+    for (let w = 0; w < 16; w++) {
+      const v = data[d][w];
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      cell.style.background = heatClass(v);
+      if (v >= 70) cell.textContent = v;
+      cell.title = `${days[d]}, Week ${w+1}: ${v} clicks`;
+      grid.appendChild(cell);
+    }
+  }
+}
+function renderRiskTable(rows) {
+  const tbody = document.querySelector("#riskTable tbody");
+  tbody.innerHTML = "";
+  rows.forEach(r => {
+    const tr = document.createElement("tr");
+    tr.style.cursor = "pointer";
+    tr.innerHTML = `
+      <td>${r[0]}</td><td>${r[1]}</td>
+      <td><span class="badge ${r[2]}">${r[2][0].toUpperCase()+r[2].slice(1)}</span></td>
+      <td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td>`;
+    tr.addEventListener("click", () => alert(`Mock: open individual trajectory for ${r[0]}`));
+    tbody.appendChild(tr);
+  });
+}
+
+// ---------------- Apply state ----------------
+function applyCourse(courseKey) {
+  const d = DATA[courseKey];
+
+  // Current
+  document.getElementById("kpiEnrol").textContent = d.kpi.enrol;
+  document.getElementById("kpiEnrolDelta").textContent = d.kpi.enrolD;
+  document.getElementById("kpiPass").textContent = d.kpi.pass;
+  document.getElementById("kpiPassDelta").textContent = d.kpi.passD;
+  document.getElementById("kpiRisk").textContent = d.kpi.risk;
+  document.getElementById("kpiRiskDelta").textContent = d.kpi.riskD;
+  document.getElementById("kpiVle").textContent = d.kpi.vle;
+  document.getElementById("kpiVleDelta").textContent = d.kpi.vleD;
+  document.getElementById("kpiTma").textContent = d.kpi.tma;
+  document.getElementById("kpiTmaDelta").textContent = d.kpi.tmaD;
+  buildCurrentCharts(d);
+  renderHeatmap(courseKey === "c1" ? 11 : courseKey === "c2" ? 27 : 42);
+  renderRiskTable(d.riskRows);
+
+  // Predictive
+  document.getElementById("pkPass").textContent = d.pred.kpi.pass;
+  document.getElementById("pkDrop").textContent = d.pred.kpi.drop;
+  document.getElementById("pkDropD").textContent = d.pred.kpi.dropRange;
+  document.getElementById("pkConf").textContent = d.pred.kpi.conf;
+  document.getElementById("pkConfD").textContent = d.pred.kpi.confLabel;
+  document.getElementById("pkAction").textContent = d.pred.kpi.action;
+  document.getElementById("pkActionD").textContent = d.pred.kpi.actionLabel;
+  document.getElementById("mmAuc").textContent = d.pred.meta.auc;
+  document.getElementById("mmPrec").textContent = d.pred.meta.prec;
+  document.getElementById("mmRec").textContent = d.pred.meta.rec;
+  buildPredictiveCharts(d);
+  renderFactors(d.pred.factors);
+  renderPredTable(d.pred.students);
+
+  // AI Tutor
+  renderAi(d);
+  buildAiCharts(d);
+}
+
+// ---------------- Tabs ----------------
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    tab.classList.add("active");
+    document.getElementById(`view-${tab.dataset.tab}`).classList.add("active");
+    setTimeout(() => {
+      [outcomeChart, gradeChart, withdrawalChart, retentionChart, resourceChart,
+       trajectoryChart, riskDistChart, scenarioChart,
+       aiUsageChart, aiImpactChart, aiSentimentChart, aiQualityChart]
+        .forEach(c => c && c.resize());
+    }, 50);
+  });
+});
+
+// ---------------- Filters ----------------
+document.getElementById("courseSel").addEventListener("change", e => applyCourse(e.target.value));
+document.getElementById("presSel").addEventListener("change", e => {
+  document.getElementById("timestamp").textContent =
+    `Presentation: ${e.target.value} · Last refreshed: ${new Date().toLocaleString()}`;
+});
+const weekSlider = document.getElementById("weekSlider");
+const weekLabel = document.getElementById("weekLabel");
+weekSlider.addEventListener("input", () => {
+  weekLabel.textContent = `Week ${weekSlider.value} of 16`;
+});
+document.getElementById("scTutoring").addEventListener("input", renderScenario);
+document.getElementById("scReminders").addEventListener("input", renderScenario);
+
+document.getElementById("timestamp").textContent = "Last refreshed: " + new Date().toLocaleString();
+
+applyCourse("all");
+</script>
+</body>
+</html>
