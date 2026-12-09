@@ -256,7 +256,7 @@
     <option value="c1">Course 1</option>
     <option value="c2">Course 2</option>
   </select>
-  <label>Presentation</label>
+  <label>course</label>
   <select id="presSel">
     <option>Q3 2024</option>
     <option>Q1 2025</option>
@@ -277,7 +277,7 @@
       <div class="kpi">
         <div class="label">Active Enrolments</div>
         <div class="value" id="kpiEnrol">528</div>
-        <div class="delta up" id="kpiEnrolDelta">▲ 3.8% vs. previous presentation</div>
+        <div class="delta up" id="kpiEnrolDelta">▲ 3.8% vs. previous course</div>
       </div>
       <div class="kpi">
         <div class="label">Pass Rate (so far)</div>
@@ -304,12 +304,12 @@
     <section class="grid-2">
       <div class="card">
         <h2>Study Success Overview</h2>
-        <div class="hint">Outcomes so far for the current cohort vs. the previous presentation.</div>
+        <div class="hint">Outcomes so far for the current cohort vs. the previous course.</div>
         <div class="chart-wrap"><canvas id="outcomeChart"></canvas></div>
       </div>
       <div class="card">
         <h2>Grade Distribution</h2>
-        <div class="hint">Assignment scores for the current cohort vs. previous presentation.</div>
+        <div class="hint">Assignment scores for the current cohort vs. previous course.</div>
         <div class="chart-wrap"><canvas id="gradeChart"></canvas></div>
       </div>
     </section>
@@ -322,7 +322,7 @@
       </div>
       <div class="card">
         <h2>Retention Curve Comparison</h2>
-        <div class="hint">Cumulative % active students, current vs. previous presentations.</div>
+        <div class="hint">Cumulative % active students, current vs. previous courses.</div>
         <div class="chart-wrap"><canvas id="retentionChart"></canvas></div>
       </div>
     </section>
@@ -330,7 +330,7 @@
     <section class="grid-2">
       <div class="card">
         <h2>Brightspace Activity Heatmap</h2>
-        <div class="hint">Day of week × presentation week (darker red = more activity). Hover a cell for details.</div>
+        <div class="hint">Day of week × course week (darker red = more activity). Hover a cell for details.</div>
         <div id="heatmapGrid" class="heatmap"></div>
         <div class="heat-legend">
           <span>Low</span>
@@ -567,7 +567,7 @@
 // =========================================================
 const DATA = {
   all: {
-    kpi: { enrol: 528, enrolD: "▲ 3.8% vs. previous presentation", pass: "74%", passD: "▼ 2 pts vs. module average",
+    kpi: { enrol: 528, enrolD: "▲ 3.8% vs. previous course", pass: "74%", passD: "▼ 2 pts vs. module average",
            risk: 71, riskD: "22 red · 49 amber", vle: "2,146", vleD: "▲ 5.4% clicks vs. last week",
            tma: "71%", tmaD: "▼ 4 pts vs. previous cohort" },
     outcomes: { labels: ["Pass","Fail","Withdrawn","Still active"], current: [318, 68, 54, 88], previous: [332, 61, 47, 82] },
@@ -668,7 +668,7 @@ const DATA = {
     }
   },
   c1: {
-    kpi: { enrol: 302, enrolD: "▲ 2.1% vs. previous presentation", pass: "69%", passD: "▼ 4 pts vs. module average",
+    kpi: { enrol: 302, enrolD: "▲ 2.1% vs. previous course", pass: "69%", passD: "▼ 4 pts vs. module average",
            risk: 46, riskD: "15 red · 31 amber", vle: "1,214", vleD: "▲ 3.0% clicks vs. last week",
            tma: "66%", tmaD: "▼ 6 pts vs. previous cohort" },
     outcomes: { labels: ["Pass","Fail","Withdrawn","Still active"], current: [178, 42, 34, 48], previous: [188, 36, 29, 45] },
@@ -759,7 +759,7 @@ const DATA = {
     }
   },
   c2: {
-    kpi: { enrol: 226, enrolD: "▲ 6.0% vs. previous presentation", pass: "81%", passD: "▲ 1 pt vs. module average",
+    kpi: { enrol: 226, enrolD: "▲ 6.0% vs. previous course", pass: "81%", passD: "▲ 1 pt vs. module average",
            risk: 25, riskD: "7 red · 18 amber", vle: "932", vleD: "▲ 8.1% clicks vs. last week",
            tma: "78%", tmaD: "▼ 1 pt vs. previous cohort" },
     outcomes: { labels: ["Pass","Fail","Withdrawn","Still active"], current: [140, 26, 20, 40], previous: [144, 25, 18, 37] },
@@ -895,7 +895,7 @@ function buildCurrentCharts(d) {
     options: { responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: false } },
       scales: { y: { beginAtZero: true, title: { display: true, text: "New withdrawals" } },
-                x: { title: { display: true, text: "Presentation week" } } } }
+                x: { title: { display: true, text: "course week" } } } }
   });
 
   retentionChart = new Chart(document.getElementById("retentionChart"), {
@@ -1257,7 +1257,7 @@ document.querySelectorAll(".tab").forEach(tab => {
 document.getElementById("courseSel").addEventListener("change", e => applyCourse(e.target.value));
 document.getElementById("presSel").addEventListener("change", e => {
   document.getElementById("timestamp").textContent =
-    `Presentation: ${e.target.value} · Last refreshed: ${new Date().toLocaleString()}`;
+    `course: ${e.target.value} · Last refreshed: ${new Date().toLocaleString()}`;
 });
 const weekSlider = document.getElementById("weekSlider");
 const weekLabel = document.getElementById("weekLabel");
